@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>12627 Karnataka Express — Ticket Reservation System</title>
+    <style>
+        :root {
+            --primary: #1d4ed8;
+            --primary-dark: #1e40af;
+            --bg: #f1f5f9;
+            --card: #ffffff;
+            --text: #0f172a;
+            --muted: #64748b;
+            --border: #e2e8f0;
+            --success: #16a34a;
+            --danger: #dc2626;
+        }
+        * { box-sizing: border-box; }
+        body { font-family: system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--text); margin: 0; padding: 20px; }
+        .container { max-width: 1150px; margin: auto; display: grid; grid-template-columns: 1fr 1.2fr; gap: 20px; }
+        .card { background: var(--card); padding: 22px; border-radius: 12px; box-shadow: 0 2px 10px rgba(0,0,0,0.06); border: 1px solid var(--border); }
+        .full-width { grid-column: 1 / -1; }
+        h1 { margin: 0; font-size: 1.5rem; }
+        h2 { margin-top: 0; font-size: 1.15rem; border-bottom: 2px solid var(--border); padding-bottom: 8px; }
+        label { display: block; margin-top: 12px; font-weight: 600; font-size: 0.88rem; }
+        input, select, button { width: 100%; padding: 10px; margin-top: 5px; border-radius: 8px; border: 1px solid #cbd5e1; font-size: 0.95rem; }
+        button { background: var(--primary); color: white; border: none; font-weight: 600; cursor: pointer; margin-top: 16px; transition: 0.2s; }
+        button:hover { background: var(--primary-dark); }
+        .btn-cancel { background: var(--danger); width: auto; padding: 6px 12px; margin: 0; font-size: 0.85rem; }
+        .btn-cancel:hover { background: #b91c1c; }
+        .tabs { display: flex; gap: 8px; margin-bottom: 12px; }
+        .tab-btn { margin: 0; background: #e2e8f0; color: var(--text); }
+        .tab-btn.active { background: var(--primary); color: white; }
+        .seat-grid { display: grid; grid-template-columns: repeat(8, 1fr); gap: 6px; margin-top: 12px; }
+        .seat { padding: 8px 4px; text-align: center; border-radius: 6px; font-size: 0.8rem; font-weight: 600; cursor: pointer; border: 1px solid #cbd5e1; background: #f8fafc; }
+        .seat.booked { background: #fee2e2; color: #991b1b; border-color: #fca5a5; cursor: not-allowed; }
+        .seat.selected { background: var(--primary); color: white; border-color: var(--primary-dark); }
+        .fare-preview { background: #eff6ff; border: 1px solid #bfdbfe; padding: 12px; border-radius: 8px; margin-top: 14px; font-size: 0.9rem; }
+        table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 0.9rem; }
+        th, td { text-align: left; padding: 10px; border-bottom: 1px solid var(--border); }
+        .badge { padding: 3px 9px; border-radius: 12px; font-size: 0.8rem; font-weight: 700; }
+        .badge-confirmed { background: #dcfce7; color: #166534; }
+        .badge-cancelled { background: #fee2e2; color: #991b1b; }
+        .alert { padding: 10px; border-radius: 8px; margin-top: 12px; font-size: 0.9rem; display: none; }
+        .alert-error { background: #fee2e2; color: #991b1b; }
+        .alert-success { background: #dcfce7; color: #166534; }
+        @media (max-width: 850px) { .container { grid-template-columns: 1fr; } }
+    </style>
+</head>
+<body>
+<div class="container">
+    <div class="card full-width" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+        <div>
+            <h1>🚆 12627 Karnataka Express — Ticket Reservation System</h1>
+            <p style="margin:4px 0 0; color:var(--muted);">Route: Chennai → Bengaluru (362 km) | SleeperCoach, AC3Tier & ChairCar</p>
+        </div>
+        <div style="text-align:right; font-size:0.9rem;">
+            <strong>Roll No. 29 Java OOP Project</strong><br>
+            <span style="color:var(--muted);">Dynamic Cancellation & Refund Engine</span>
+        </div>
+    </div>
+
+    <div class="card">
+        <h2>1. Passenger Booking</h2>
+        <form id="bookingForm">
+            <label>Passenger Name</label>
+            <input type="text" id="name" placeholder="e.g., Hareesh Kumar" required>
+
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+                <div>
+                    <label>Age (60+ Senior Discount)</label>
+                    <input type="number" id="age" min="1" max="120" value="25" required>
+                </div>
+                <div>
+                    <label>Gender</label>
+                    <select id="gender">
+                        <option value="M">Male</option>
+                        <option value="F">Female</option>
+                        <option value="O">Other</option>
+                    </select>
+                </div>
+            </div>
+
+            <label>Select Coach Class</label>
+            <select id="coachSelect">
+                <option value="S1">S1 — SleeperCoach (₹0.65/km + ₹20 Res.)</option>
+                <option value="B1">B1 — AC3Tier (₹1.45/km + ₹40 Res. + 5% GST)</option>
+                <option value="C1">C1 — ChairCar (₹1.10/km + ₹30 Res. + 5% GST)</option>
+            </select>
+
+            <label>Selected Seat Number (Click map or leave blank for auto)</label>
+            <input type="number" id="seatInput" placeholder="Auto-assign lowest available">
+
+            <div class="fare-preview" id="farePreview"></div>
+            <button type="submit">Confirm Ticket Booking</button>
+        </form>
+        <div id="msgBox" class="alert"></div>
+    </div>
+
+    <div class="card">
+        <h2>2. Interactive Coach Seat Map & Refund Simulator</h2>
+        <div class="tabs">
+            <button type="button" class="tab-btn active" onclick="switchTab('S1')">S1 (Sleeper)</button>
+            <button type="button" class="tab-btn" onclick="switchTab('B1')">B1 (AC 3-Tier)</button>
+            <button type="button" class="tab-btn" onclick="switchTab('C1')">C1 (Chair Car)</button>
+        </div>
+        <div id="coachInfo" style="font-size:0.88rem; color:var(--muted);"></div>
+        <div class="seat-grid" id="seatGrid"></div>
+
+        <div style="margin-top:20px; padding-top:14px; border-top:2px solid var(--border);">
+            <label>Simulated Cancellation Window (Hours Before Departure)</label>
+            <select id="hoursBefore" onchange="updateRuleText()">
+                <option value="60">60 Hours Prior (≥ 48h Tier)</option>
+                <option value="30">30 Hours Prior (24h–47h Tier)</option>
+                <option value="18">18 Hours Prior (12h–23h Tier)</option>
+                <option value="5">5 Hours Prior (4h–11h Tier)</option>
+                <option value="3">3 Hours Prior (2h–3h Tier)</option>
+                <option value="1">1 Hour Prior (< 2h Tier)</option>
+            </select>
+            <p id="ruleHint" style="font-size:0.85rem; color:#334155; margin:8px 0 0;"></p>
+        </div>
+    </div>
+
+    <div class="card full-width">
+        <h2>3. Live PNR Reservation Chart</h2>
+        <div style="overflow-x:auto;">
+            <table>
+                <thead>
+                    <tr>
+                        <th>PNR</th>
+                        <th>Passenger</th>
+                        <th>Coach & Seat</th>
+                        <th>Fare Paid</th>
+                        <th>Status</th>
+                        <th>Refund Issued</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody id="ticketBody"></tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<script>
+const DISTANCE = 362.0;
+const coaches = {
+    S1: { code: 'S1', name: 'Sleeper Class (SL)', seats: 72, rate: 0.65, res: 20, gst: 0, seniorDisc: 0.20, booked: new Set([15]) },
+    B1: { code: 'B1', name: 'AC 3-Tier (3A)', seats: 64, rate: 1.45, res: 40, gst: 0.05, seniorDisc: 0.15, booked: new Set([4]) },
+    C1: { code: 'C1', name: 'AC Chair Car (CC)', seats: 78, rate: 1.10, res: 30, gst: 0.05, seniorDisc: 0.15, booked: new Set([1]) }
+};
+
+let activeCoach = 'S1';
+let pnrSeq = 4100850;
+
+function calcFare(coachCode, age) {
+    const c = coaches[coachCode];
+    let base = (DISTANCE * c.rate) + c.res;
+    if (age >= 60) base *= (1 - c.seniorDisc);
+    return Math.round(base * (1 + c.gst) * 100) / 100;
+}
+
+function calcRefund(coachCode, paid, hrs) {
+    if (hrs < 0) return 0;
+    if (coachCode === 'S1') {
+        if (hrs >= 48) return Math.max(0, paid - 60);
+        if (hrs >= 12) return paid * 0.75;
+        if (hrs >= 4) return paid * 0.50;
+        return 0;
+    } else if (coachCode === 'B1') {
+        if (hrs >= 48) return Math.max(0, paid - 180);
+        if (hrs >= 12) return paid * 0.70;
+        if (hrs >= 4) return paid * 0.40;
+        return 0;
+    } else {
+        if (hrs >= 24) return Math.max(0, paid - 120);
+        if (hrs >= 6) return paid * 0.65;
+        if (hrs >= 2) return paid * 0.30;
+        return 0;
+    }
+}
+
+let tickets = [
+    { pnr: 'PNR' + (++pnrSeq), name: 'Hareesh Kumar', age: 21, gender: 'M', coach: 'S1', seat: 15, fare: calcFare('S1', 21), status: 'CONFIRMED', refund: 0 },
+    { pnr: 'PNR' + (++pnrSeq), name: 'Meenakshi Sundaram', age: 65, gender: 'F', coach: 'B1', seat: 4, fare: calcFare('B1', 65), status: 'CONFIRMED', refund: 0 },
+    { pnr: 'PNR' + (++pnrSeq), name: 'Arjun Nair', age: 29, gender: 'M', coach: 'C1', seat: 1, fare: calcFare('C1', 29), status: 'CONFIRMED', refund: 0 }
+];
+
+function updateFarePreview() {
+    const code = document.getElementById('coachSelect').value;
+    const age = parseInt(document.getElementById('age').value) || 25;
+    const fare = calcFare(code, age);
+    const isSenior = age >= 60;
+    document.getElementById('farePreview').innerHTML =
+        `<strong>Estimated Fare: ₹${fare.toFixed(2)}</strong> ` +
+        (isSenior ? `<span style="color:#16a34a;">(Senior Citizen Discount Applied)</span>` : `(Standard Adult Tariff)`);
+}
+
+function switchTab(code) {
+    activeCoach = code;
+    document.getElementById('coachSelect').value = code;
+    document.querySelectorAll('.tab-btn').forEach((b, i) => {
+        b.classList.toggle('active', ['S1','B1','C1'][i] === code);
+    });
+    updateFarePreview();
+    renderSeatGrid();
+}
+
+function renderSeatGrid() {
+    const c = coaches[activeCoach];
+    const selectedSeat = parseInt(document.getElementById('seatInput').value);
+    document.getElementById('coachInfo').textContent =
+        `${c.name} — Available: ${c.seats - c.booked.size} / ${c.seats} seats`;
+
+    let html = '';
+    for (let i = 1; i <= c.seats; i++) {
+        const isBooked = c.booked.has(i);
+        const isSel = selectedSeat === i;
+        html += `<div class="seat ${isBooked ? 'booked' : ''} ${isSel ? 'selected' : ''}"
+                      onclick="${isBooked ? '' : `selectSeat(${i})`}">${i}</div>`;
+    }
+    document.getElementById('seatGrid').innerHTML = html;
+}
+
+function selectSeat(num) {
+    document.getElementById('seatInput').value = num;
+    renderSeatGrid();
+}
+
+function updateRuleText() {
+    const h = parseInt(document.getElementById('hoursBefore').value);
+    document.getElementById('ruleHint').textContent =
+        `Cancelling at ${h}h prior: SL refunds ₹${calcRefund('S1', 1000, h)/10}% (or -₹60 ≥48h) | 3A refunds ₹${calcRefund('B1', 1000, h)/10}% (or -₹180 ≥48h) | CC refunds ₹${calcRefund('C1', 1000, h)/10}% (or -₹120 ≥24h).`;
+}
+
+function renderTickets() {
+    document.getElementById('ticketBody').innerHTML = tickets.map(t => `
+        <tr>
+            <td><strong>${t.pnr}</strong></td>
+            <td>${t.name} (${t.age}/${t.gender})</td>
+            <td>${t.coach} — Seat ${t.seat}</td>
+            <td>₹${t.fare.toFixed(2)}</td>
+            <td><span class="badge ${t.status === 'CONFIRMED' ? 'badge-confirmed' : 'badge-cancelled'}">${t.status}</span></td>
+            <td>${t.status === 'CANCELLED' ? '₹' + t.refund.toFixed(2) : '—'}</td>
+            <td>${t.status === 'CONFIRMED' ? `<button class="btn-cancel" onclick="cancelTicket('${t.pnr}')">Cancel</button>` : 'Closed'}</td>
+        </tr>
+    `).join('');
+}
+
+function cancelTicket(pnr) {
+    const t = tickets.find(x => x.pnr === pnr);
+    if (!t || t.status === 'CANCELLED') return;
+    const hrs = parseInt(document.getElementById('hoursBefore').value);
+    const refund = Math.round(calcRefund(t.coach, t.fare, hrs) * 100) / 100;
+    t.status = 'CANCELLED';
+    t.refund = refund;
+    coaches[t.coach].booked.delete(t.seat);
+    renderTickets();
+    renderSeatGrid();
+}
+
+document.getElementById('bookingForm').addEventListener('submit', e => {
+    e.preventDefault();
+    const name = document.getElementById('name').value.trim();
+    const age = parseInt(document.getElementById('age').value);
+    const gender = document.getElementById('gender').value;
+    const coachCode = document.getElementById('coachSelect').value;
+    const rawSeat = document.getElementById('seatInput').value;
+    const c = coaches[coachCode];
+    const msg = document.getElementById('msgBox');
+    msg.style.display = 'block';
+
+    let seat = rawSeat ? parseInt(rawSeat) : null;
+    if (seat !== null) {
+        if (seat < 1 || seat > c.seats || c.booked.has(seat)) {
+            msg.className = 'alert alert-error';
+            msg.textContent = `Seat ${seat} is invalid or already booked in ${coachCode}.`;
+            return;
+        }
+    } else {
+        for (let i = 1; i <= c.seats; i++) {
+            if (!c.booked.has(i)) { seat = i; break; }
+        }
+        if (!seat) {
+            msg.className = 'alert alert-error';
+            msg.textContent = `Coach ${coachCode} is full!`;
+            return;
+        }
+    }
+
+    c.booked.add(seat);
+    const fare = calcFare(coachCode, age);
+    const pnr = 'PNR' + (++pnrSeq);
+    tickets.push({ pnr, name, age, gender, coach: coachCode, seat, fare, status: 'CONFIRMED', refund: 0 });
+
+    msg.className = 'alert alert-success';
+    msg.textContent = `Confirmed! ${pnr} | ${name} | ${coachCode} Seat ${seat} | Paid: ₹${fare.toFixed(2)}`;
+    document.getElementById('name').value = '';
+    document.getElementById('seatInput').value = '';
+    switchTab(coachCode);
+    renderTickets();
+});
+
+document.getElementById('coachSelect').addEventListener('change', e => switchTab(e.target.value));
+document.getElementById('age').addEventListener('input', updateFarePreview);
+
+updateFarePreview();
+updateRuleText();
+renderSeatGrid();
+renderTickets();
+</script>
+</body>
+</html>
